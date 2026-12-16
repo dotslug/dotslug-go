@@ -282,6 +282,37 @@ func TestCheckAllChunks(t *testing.T) {
 	}
 }
 
+func TestCheckAllPreservesHighestRefundStatus(t *testing.T) {
+	statuses := []string{"refund_uncertain", "debit_uncertain", "open", ""}
+	callIdx := 0
+	srv, _ := newServer(t, func(w http.ResponseWriter, body map[string]any) {
+		names := body["names"].([]any)
+		results := []any{}
+		for _, n := range names {
+			results = append(results, nameResult(n.(string)))
+		}
+		if s := statuses[callIdx]; s != "" {
+			w.Header().Set("X-Dotslug-Refund-Status", s)
+		}
+		callIdx++
+		w.Header().Set("X-Dotslug-Units-Charged", fmt.Sprint(len(names)))
+		writeJSON(w, 200, map[string]any{"results": results, "count": len(names), "durationMs": 5})
+	})
+
+	names := make([]string, 160)
+	for i := range names {
+		names[i] = fmt.Sprintf("n%03d", i)
+	}
+	c := NewClient(WithBaseURL(srv.URL), WithAPIKey("k"))
+	res, err := c.CheckAll(context.Background(), names, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Usage == nil || res.Usage.RefundStatus == nil || *res.Usage.RefundStatus != "debit_uncertain" {
+		t.Fatalf("RefundStatus = %v, want debit_uncertain", res.Usage)
+	}
+}
+
 func structuredError(code string) map[string]any {
 	return map[string]any{"error": map[string]any{
 		"code": code, "message": "msg " + code, "remaining": 0, "requestedUnits": 3,

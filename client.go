@@ -144,6 +144,7 @@ func (c *Client) CheckAll(ctx context.Context, names []string, opts *CheckOption
 	}
 	merged := &BatchCheckResponse{Results: make([]NameCheckResponse, 0, len(names))}
 	var charged *int
+	var refundStatus *string
 	for start := 0; start < len(names); start += size {
 		end := start + size
 		if end > len(names) {
@@ -165,7 +166,9 @@ func (c *Client) CheckAll(ctx context.Context, names []string, opts *CheckOption
 				}
 				charged = &total
 			}
+			refundStatus = pickHigherRefundStatus(refundStatus, u.RefundStatus)
 			u.UnitsCharged = charged
+			u.RefundStatus = refundStatus
 			merged.Usage = &u
 		}
 	}
@@ -269,12 +272,39 @@ func usageFromHeaders(h http.Header) *Usage {
 		Remaining:    headerInt(h, "X-Dotslug-Remaining"),
 		Plan:         headerString(h, "X-Dotslug-Plan"),
 		UnitsCharged: headerInt(h, "X-Dotslug-Units-Charged"),
+		RefundStatus: headerString(h, "X-Dotslug-Refund-Status"),
 		Warning:      headerString(h, "X-Dotslug-Warning"),
 	}
-	if u.Remaining == nil && u.Plan == nil && u.UnitsCharged == nil && u.Warning == nil {
+	if u.Remaining == nil && u.Plan == nil && u.UnitsCharged == nil && u.RefundStatus == nil && u.Warning == nil {
 		return nil
 	}
 	return u
+}
+
+func refundStatusSeverity(status string) int {
+	switch status {
+	case "debit_uncertain":
+		return 3
+	case "refund_uncertain":
+		return 2
+	case "open":
+		return 1
+	default:
+		return 0
+	}
+}
+
+func pickHigherRefundStatus(a, b *string) *string {
+	if a == nil {
+		return b
+	}
+	if b == nil {
+		return a
+	}
+	if refundStatusSeverity(*b) > refundStatusSeverity(*a) {
+		return b
+	}
+	return a
 }
 
 func headerString(h http.Header, key string) *string {

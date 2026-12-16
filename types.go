@@ -238,8 +238,9 @@ type BatchCheckResponse struct {
 	DurationMs float64             `json:"durationMs"`
 
 	// Usage holds quota metadata from response headers. For CheckAll,
-	// UnitsCharged is summed across chunks and the other fields come from
-	// the last chunk.
+	// UnitsCharged is summed across chunks, RefundStatus keeps the highest
+	// severity across chunks (debit_uncertain > refund_uncertain > open), and
+	// the other fields come from the last chunk.
 	Usage *Usage `json:"-"`
 }
 
@@ -252,6 +253,10 @@ type Usage struct {
 	Plan *string
 	// UnitsCharged by this request (X-Dotslug-Units-Charged).
 	UnitsCharged *int
+	// RefundStatus is non-nil when a transient settlement error leaves a
+	// waiver refund or debit commit unresolved (open, refund_uncertain,
+	// debit_uncertain) read from X-Dotslug-Refund-Status.
+	RefundStatus *string
 	// Warning is an optional low-quota or policy notice (X-Dotslug-Warning).
 	Warning *string
 }
