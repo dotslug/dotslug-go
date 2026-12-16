@@ -170,7 +170,7 @@ See [pricing](https://dotslug.com/pricing).
 - Pricing: https://dotslug.com/pricing
 - API keys: https://dotslug.com/account
 - MCP server: https://dotslug.com/mcp (setup: https://dotslug.com/mcp-server)
-- CLI: `npx dotslug` ([github.com/dotslug/dotslug](https://github.com/dotslug/dotslug))
+- CLI: `npx github:dotslug/dotslug` (`npx dotslug` pending npm publish; [github.com/dotslug/dotslug](https://github.com/dotslug/dotslug))
 
 ## License
 
