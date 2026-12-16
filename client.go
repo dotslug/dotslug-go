@@ -139,7 +139,7 @@ func (c *Client) CheckAll(ctx context.Context, names []string, opts *CheckOption
 		return nil, errors.New("dotslug: at least one name is required")
 	}
 	size := MaxBatchSize
-	if opts != nil && opts.DeepSocial != nil && *opts.DeepSocial {
+	if hasDeepSocialTargets(opts) {
 		size = MaxDeepSocialBatchSize
 	}
 	merged := &BatchCheckResponse{Results: make([]NameCheckResponse, 0, len(names))}
@@ -170,6 +170,22 @@ func (c *Client) CheckAll(ctx context.Context, names []string, opts *CheckOption
 		}
 	}
 	return merged, nil
+}
+
+func hasDeepSocialTargets(opts *CheckOptions) bool {
+	if opts == nil {
+		return false
+	}
+	if opts.DeepSocial != nil && *opts.DeepSocial {
+		return true
+	}
+	for _, h := range opts.Handles {
+		switch HandlePlatform(strings.ToLower(strings.TrimSpace(string(h)))) {
+		case HandleProductHunt, HandleInstagram, HandleReddit, HandleLinkedIn:
+			return true
+		}
+	}
+	return false
 }
 
 func requestBody(opts *CheckOptions) map[string]any {

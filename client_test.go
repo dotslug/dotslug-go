@@ -251,6 +251,17 @@ func TestCheckAllChunks(t *testing.T) {
 	if fmt.Sprint(sizes) != "[50 50 20]" {
 		t.Errorf("chunk sizes = %v", sizes)
 	}
+
+	srvDeep, reqsDeep := newServer(t, handler)
+	cDeep := NewClient(WithBaseURL(srvDeep.URL), WithAPIKey("k"))
+	if _, err := cDeep.CheckAll(context.Background(), names[:12], &CheckOptions{
+		Handles: []HandlePlatform{HandleInstagram},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(*reqsDeep) != 2 || len((*reqsDeep)[0].body["names"].([]any)) != 10 || len((*reqsDeep)[1].body["names"].([]any)) != 2 {
+		t.Errorf("deep handle chunking failed: got %d requests", len(*reqsDeep))
+	}
 	if res.Count != 120 || len(res.Results) != 120 || res.Results[119].Query != "n119" || res.Results[0].Query != "n000" {
 		t.Errorf("merged count=%d len=%d", res.Count, len(res.Results))
 	}
